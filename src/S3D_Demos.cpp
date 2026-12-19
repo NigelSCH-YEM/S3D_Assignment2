@@ -373,12 +373,11 @@ public:
 
 		Matrix view = S3D_CameraViewMatrix(camera);
 		Matrix proj = S3D_CameraProjMatrix(camera);
-		float time = fmodf((float)GetTime(), 3.0f);
-		float rotate = time / 3.0f;
-		float angle = rotate * 5.0f * PI;
-		float radius = 8.0f * (1.0f - rotate);
-		Vector3 pos = { cosf(angle) * radius, sinf(angle)* radius, 3.0f };
-		
+		float time = fmodf((float)GetTime(), 3.0f); // Timer of 3 seconds, for a 3-second loop
+		float rotate = time / 3.0f; // Normalized timer [0..1] for a 3-second loop
+		float angle = rotate * 5.0f * PI; // 5 rotations in 3 seconds
+		float radius = 8.0f * (1.0f - rotate); // The radius shrinks from 8.0 to 0.0 over 3 seconds 
+		Vector3 pos = { cosf(angle) * radius, sinf(angle) * radius, 3.0f }; // allows the sphere to rotate into origin
 		Matrix world = MatrixScale(1.0f, 1.0f, 1.0f) + MatrixTranslate(pos.x, pos.y, pos.z);
 
 		S3D_UniformData uniform{};
