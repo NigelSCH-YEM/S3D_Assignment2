@@ -291,6 +291,12 @@ Vector3 ShadeCustom(S3D_Fragment fragment, const S3D_UniformData& uniform)
 	return color;
 }
 
+Vector3 ShadeFlatColor(S3D_Fragment fragment, const S3D_UniformData& uniform)
+{
+	return uniform.light_color;
+}
+
+
 class Demo6 : public Demo
 {
 public:
@@ -522,4 +528,56 @@ private:
 		Vector3 d = { 1.000, 0.333, 0.667 };
 		return Palette(t, a, b, c, d);
 	}
+};
+
+class Demo9 : public Demo
+{
+public:
+	void Load(S3D_Renderer* renderer) final
+	{
+		S3D_LoadMeshSphere(&sphere);
+		S3D_CameraLookAt(&camera, { 0.0f, 0.0f, 8.0f }, Vector3Zeros, Vector3UnitY);
+		S3D_CameraPerspective(&camera, 60.0f, renderer->width / (float)renderer->height, 0.01f, 1000.0f);
+	}
+
+	void Unload(S3D_Renderer* renderer) final
+	{
+		S3D_UnloadMesh(&sphere);
+	}
+
+	void Update(S3D_Renderer* renderer) final
+	{
+		S3D_ClearColor(renderer, BLACK);
+		S3D_ClearDepth(renderer, 1.0f);
+
+		Matrix view = S3D_CameraViewMatrix(camera);
+		Matrix proj = S3D_CameraProjMatrix(camera);
+		float time = (float)GetTime();
+		float radius = 2.0f;
+
+		for (int i = 0; i < 6; i++)
+		{
+			float spinrotation = time * 0.9f + i * PI * 0.6f;
+			Vector3 pos ={ cosf(spinrotation) * radius, sinf(spinrotation) * radius, 0.0f};
+
+			Matrix scale = MatrixScale(0.3f, 0.3f, 0.3f);
+			Matrix rotation = MatrixRotateY(time * 1.4f + i);
+			Matrix orbit = MatrixTranslate(pos.x, pos.y, pos.z);
+			Matrix world = scale * rotation * orbit;
+
+			S3D_UniformData uniform{};
+			uniform.world = world;
+			uniform.normal = MatrixTranspose(MatrixInvert(Matrix3x3(world)));
+			uniform.mvp = world * view * proj;
+			float c_time = time * 0.8f + i * 0.7f;
+			uniform.light_color = { sinf(c_time) * 0.5f + 0.5f, sinf(c_time + 2.094f) * 0.5f + 0.5f, sinf(c_time + 4.188f) * 0.5f + 0.5f };
+
+			S3D_DrawMesh(renderer, sphere, uniform, ShadeFlatColor);
+		}
+	}
+
+private:
+	S3D_Mesh sphere;
+	S3D_Camera camera;
+
 };

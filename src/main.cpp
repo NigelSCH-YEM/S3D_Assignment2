@@ -10,6 +10,7 @@ enum DemoType
 	DEMO_06_RASTERIZATION,
 	DEMO_07_SPHERESPIRAL,
 	DEMO_08_CUBELIGHT,
+	DEMO_09_CUSTOM,
 	DEMO_TYPE_COUNT
 };
 
@@ -82,6 +83,7 @@ void AppInit(App* app)
 		demos[DEMO_06_RASTERIZATION] = new Demo6;
 		demos[DEMO_07_SPHERESPIRAL] = new Demo7;
 		demos[DEMO_08_CUBELIGHT] = new Demo8;
+		demos[DEMO_09_CUSTOM] = new Demo9;
 	}
 
 	app->demo_index = DEMO_07_SPHERESPIRAL;
@@ -152,7 +154,8 @@ const char* GetDemoNames()
 		"05: MVP;"
 		"06: Rasterization;"
 		"07: Sphere Spiral;"
-		"08: Cube Light";
+		"08: Cube Light;"
+		"09: Custom";
 	
 	return demo_names;
 }
