@@ -350,3 +350,77 @@ private:
 		return Palette(t, a, b, c, d);
 	}
 };
+
+class Demo7 : public Demo
+{
+public:
+	void Load(S3D_Renderer* renderer) final
+	{
+		S3D_LoadMeshSphere(&sphere);
+		S3D_CameraLookAt(&camera, { 0.0f, 0.0f, 10.0f }, Vector3Zeros, Vector3UnitY);
+		S3D_CameraPerspective(&camera, 90.0f, renderer->width / (float)renderer->height, 0.01f, 1000.0f);
+	}
+
+	void Unload(S3D_Renderer* renderer) final
+	{
+		S3D_UnloadMesh(&sphere);
+	}
+
+	void Update(S3D_Renderer* renderer) final
+	{
+		S3D_ClearColor(renderer, BLACK);
+		S3D_ClearDepth(renderer, 1.0f);
+
+		Matrix view = S3D_CameraViewMatrix(camera);
+		Matrix proj = S3D_CameraProjMatrix(camera);
+		float time = fmodf((float)GetTime(), 3.0f);
+		float rotate = time / 3.0f;
+		float angle = rotate * 5.0f * PI;
+		float radius = 8.0f * (1.0f - rotate);
+		Vector3 pos = { cosf(angle) * radius, sinf(angle)* radius, 3.0f };
+		
+		Matrix world = MatrixScale(1.0f, 1.0f, 1.0f) + MatrixTranslate(pos.x, pos.y, pos.z);
+
+		S3D_UniformData uniform{};
+		uniform.world = world;
+		uniform.normal = MatrixTranspose(MatrixInvert(Matrix3x3(world)));
+		uniform.mvp = world * view * proj;
+
+		S3D_DrawMesh(renderer, sphere, uniform, ShadeBarycentric);
+	}
+
+private:
+	Image image;
+	S3D_Mesh mesh;
+	S3D_Mesh sphere;
+	S3D_Camera camera;
+	std::array<S3D_FragmentShader, 7> shaders
+	{
+		ShadeBarycentric,
+		ShadePositions,
+		ShadeNormals,
+		ShadeTcoords,
+		ShadeTexture,
+		ShadeLighting,
+		ShadeCustom
+	};
+
+	Vector3 Palette(float t, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+	{
+		//a + b * cosf(6.283185f * (c * t + d));
+		Vector3 n{};
+		n.x = cosf(6.283185f * (c.x * t + d.x));
+		n.y = cosf(6.283185f * (c.y * t + d.y));
+		n.z = cosf(6.283185f * (c.z * t + d.z));
+		return a + b * n;
+	}
+
+	Vector3 RainbowFade(float t)
+	{
+		Vector3 a = { 0.500, 0.500, 0.500 };
+		Vector3 b = { 0.500, 0.500, 0.500 };
+		Vector3 c = { 3.138, 3.138, 3.138 };
+		Vector3 d = { 1.000, 0.333, 0.667 };
+		return Palette(t, a, b, c, d);
+	}
+};
