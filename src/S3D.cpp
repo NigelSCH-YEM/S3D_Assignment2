@@ -68,6 +68,11 @@ struct S3D_UniformData
 	Image image;
 	Vector3 light_position;
 	Vector3 light_color;
+	Vector3 camera_position;
+	float ambient_intensity;
+	float diffuse_intensity;
+	float specular_intensity;
+	float radius;
 };
 
 struct S3D_Vertex

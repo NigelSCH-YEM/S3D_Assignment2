@@ -222,6 +222,27 @@ Vector3 ShadeBarycentric(S3D_Fragment fragment, const S3D_UniformData& uniform)
 	return color;
 }
 
+Vector3 ShadePhong(S3D_Fragment fragment, const S3D_UniformData& uniform)
+{
+	Vector3 n = Vector3Normalize(fragment.n);
+	Vector3 to_light = uniform.light_position - fragment.p;
+	float distance_to_light = Vector3Length(to_light);
+	Vector3 l = distance_to_light > 0.0f ? to_light / distance_to_light : Vector3Zeros;
+	Vector3 v = Vector3Normalize(uniform.camera_position - fragment.p);
+
+	float diffuse = fmaxf(Vector3DotProduct(n, l), 0.0f);
+	float attenuation = uniform.radius > 0.0f
+		? fmaxf(1.0f - distance_to_light / uniform.radius, 0.0f)
+		: 1.0f;
+
+	Vector3 reflection = Vector3Reflect(l * -1.0f, n);
+	float specular = powf(fmaxf(Vector3DotProduct(reflection, v), 0.0f), 32.0f);
+	float intensity = uniform.ambient_intensity
+		+ attenuation * (uniform.diffuse_intensity * diffuse + uniform.specular_intensity * specular);
+
+	return uniform.light_color * intensity;
+}
+
 Vector3 ShadePositions(S3D_Fragment fragment, const S3D_UniformData& uniform)
 {
 	Vector3 color = fragment.p;
@@ -374,12 +395,13 @@ public:
 		Matrix view = S3D_CameraViewMatrix(camera);
 		Matrix proj = S3D_CameraProjMatrix(camera);
 		float time = fmodf((float)GetTime(), 3.0f); // Timer of 3 seconds, for a 3-second loop
-		float rotate = time / 3.0f; // Normalized timer [0..1] for a 3-second loop
+		float rotate = time / 3.0f; // Normalized timer from 0 to 1 for a 3-second loop
 		float angle = rotate * 5.0f * PI; // 5 rotations in 3 seconds
 		float radius = 8.0f * (1.0f - rotate); // The radius shrinks from 8.0 to 0.0 over 3 seconds 
 		Vector3 pos = { cosf(angle) * radius, sinf(angle) * radius, 3.0f }; // allows the sphere to rotate into origin
-		Matrix world = MatrixScale(1.0f, 1.0f, 1.0f) + MatrixTranslate(pos.x, pos.y, pos.z);
+		Matrix world = MatrixScale(1.0f, 1.0f, 1.0f) + MatrixTranslate(pos.x, pos.y, pos.z); // scale and translate the sphere to the correct position
 
+		// Uniform data for the fragment shader (copied from Demo6)
 		S3D_UniformData uniform{};
 		uniform.world = world;
 		uniform.normal = MatrixTranspose(MatrixInvert(Matrix3x3(world)));
@@ -392,6 +414,83 @@ private:
 	Image image;
 	S3D_Mesh mesh;
 	S3D_Mesh sphere;
+	S3D_Camera camera;
+	std::array<S3D_FragmentShader, 7> shaders
+	{
+		ShadeBarycentric,
+		ShadePositions,
+		ShadeNormals,
+		ShadeTcoords,
+		ShadeTexture,
+		ShadeLighting,
+		ShadeCustom
+	};
+
+	Vector3 Palette(float t, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+	{
+		//a + b * cosf(6.283185f * (c * t + d));
+		Vector3 n{};
+		n.x = cosf(6.283185f * (c.x * t + d.x));
+		n.y = cosf(6.283185f * (c.y * t + d.y));
+		n.z = cosf(6.283185f * (c.z * t + d.z));
+		return a + b * n;
+	}
+
+	Vector3 RainbowFade(float t)
+	{
+		Vector3 a = { 0.500, 0.500, 0.500 };
+		Vector3 b = { 0.500, 0.500, 0.500 };
+		Vector3 c = { 3.138, 3.138, 3.138 };
+		Vector3 d = { 1.000, 0.333, 0.667 };
+		return Palette(t, a, b, c, d);
+	}
+};
+
+class Demo8 : public Demo
+{
+public:
+	void Load(S3D_Renderer* renderer) final
+	{
+		S3D_LoadMeshObj(&mesh, "./assets/meshes/head.obj");
+
+		S3D_CameraLookAt(&camera, { 0.0f, 0.0f, 5.0f }, Vector3Zeros, Vector3UnitY);
+		S3D_CameraPerspective(&camera, 90.0f, renderer->width / (float)renderer->height, 0.01f, 1000.0f);
+	}
+
+	void Unload(S3D_Renderer* renderer) final
+	{
+		S3D_UnloadMesh(&mesh);
+	}
+
+	void Update(S3D_Renderer* renderer) final
+	{
+		S3D_ClearColor(renderer, BLACK);
+		S3D_ClearDepth(renderer, 1.0f);
+
+		Matrix view = S3D_CameraViewMatrix(camera);
+		Matrix proj = S3D_CameraProjMatrix(camera);
+
+		Matrix world = MatrixTranslate(0.0f, 0.0f, 0.0f) * MatrixScale(1.0f, 1.0f, 1.0f);
+		Matrix mvp = world * view * proj;
+
+		float time = (float)(GetTime());
+		S3D_UniformData uniform{};
+		uniform.world = world;
+		uniform.normal = MatrixTranspose(MatrixInvert(Matrix3x3(world)));
+		uniform.mvp = mvp;
+		uniform.light_position = { 0.0f, sinf(time) * 10.0f, 5.0f };
+		uniform.light_color = Vector3Ones;
+		uniform.camera_position = camera.position;
+		uniform.ambient_intensity = 0.25f;
+		uniform.diffuse_intensity = 0.75f;
+		uniform.specular_intensity = 1.0f;
+		uniform.radius = 10.0f;
+
+		S3D_DrawMesh(renderer, mesh, uniform, ShadePhong);
+	}
+
+private:
+	S3D_Mesh mesh;
 	S3D_Camera camera;
 	std::array<S3D_FragmentShader, 7> shaders
 	{

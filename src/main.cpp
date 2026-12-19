@@ -8,7 +8,8 @@ enum DemoType
 	DEMO_04_WIREFRAMES,
 	DEMO_05_MVP,
 	DEMO_06_RASTERIZATION,
-	DEMO_07_CUSTOM,
+	DEMO_07_SPHERESPIRAL,
+	DEMO_08_CUBELIGHT,
 	DEMO_TYPE_COUNT
 };
 
@@ -79,10 +80,11 @@ void AppInit(App* app)
 		demos[DEMO_04_WIREFRAMES] = new Demo4;
 		demos[DEMO_05_MVP] = new Demo5;
 		demos[DEMO_06_RASTERIZATION] = new Demo6;
-		demos[DEMO_07_CUSTOM] = new Demo7;
+		demos[DEMO_07_SPHERESPIRAL] = new Demo7;
+		demos[DEMO_08_CUBELIGHT] = new Demo8;
 	}
 
-	app->demo_index = DEMO_07_CUSTOM;
+	app->demo_index = DEMO_07_SPHERESPIRAL;
 	app->demos[app->demo_index]->Load(&app->renderer);
 	SetWindowTitle(GetDemoName(app->demo_index));
 }
@@ -149,7 +151,8 @@ const char* GetDemoNames()
 		"04: Wireframes;"
 		"05: MVP;"
 		"06: Rasterization;"
-		"07: Custom Shader";
+		"07: Sphere Spiral;"
+		"08: Cube Light";
 	
 	return demo_names;
 }
