@@ -222,6 +222,7 @@ Vector3 ShadeBarycentric(S3D_Fragment fragment, const S3D_UniformData& uniform)
 	return color;
 }
 
+// Phong shading with ambient, diffuse, and specular lighting (Used Shadertoy as a reference and autocomplete help finished the rest of the code.)
 Vector3 ShadePhong(S3D_Fragment fragment, const S3D_UniformData& uniform)
 {
 	Vector3 n = Vector3Normalize(fragment.n);
